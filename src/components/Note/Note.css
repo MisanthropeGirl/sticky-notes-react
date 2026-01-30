@@ -1,0 +1,10 @@
+.note {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  border: 1px solid #eaeaea;
+  border-radius: 4px;
+  box-shadow: 0 0 5px 5px #eaeaea;
+  background-color: #fafafa;
+}

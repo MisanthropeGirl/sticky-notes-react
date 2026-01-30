@@ -1,13 +1,13 @@
+import Board from "./components/Board/Board";
 import "./App.css";
 
 function App() {
   return (
     <>
-      <header>
+      <header className="page-header">
         <h1>Sticky Notes</h1>
       </header>
-      <main></main>
-      <footer></footer>
+      <Board />
     </>
   );
 }
