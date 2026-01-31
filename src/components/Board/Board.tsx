@@ -1,14 +1,17 @@
-import { useRef, useState, type MouseEvent } from "react";
-import Note, { type NoteSetup } from "../Note/Note";
+import { useRef, useState, type DragEvent, type MouseEvent } from "react";
+import { useImmer } from "use-immer";
+import Notes, { type NoteSetup } from "../Notes/Notes";
+import Bin from "../Bin/Bin";
 import "./Board.css";
 
 function Board() {
   const [isDrawing, setIsDrawing] = useState(false);
   const [originX, setOriginX] = useState(0);
   const [originY, setOriginY] = useState(0);
-  const [outline, setOutline] = useState<HTMLDivElement | null>(null);
 
-  const [notes, setNotes] = useState<NoteSetup[]>([]);
+  const [outline, setOutline] = useState<HTMLDivElement | null>(null);
+  const [notes, setNotes] = useImmer<NoteSetup[]>([]);
+  const [draggedEl, setDraggedEl] = useState<HTMLElement | null>(null);
 
   const mainEl = useRef<HTMLElement>(document.getElementsByTagName("main")[0]);
 
@@ -47,6 +50,10 @@ function Board() {
   };
 
   const mouseUpHandler = () => {
+    if (!outline) {
+      return;
+    }
+
     setIsDrawing(false);
 
     const newNote = {
@@ -68,24 +75,49 @@ function Board() {
     setNotes([...notes, newNote]);
   };
 
+  const handleDragOver = (e: DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    e.dataTransfer.dropEffect = "copy";
+
+    return false;
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    e.stopPropagation();
+
+    const noteIndex = notes.findIndex(it => it.count.toString() === draggedEl!.dataset.noteid);
+
+    const target = e.target as HTMLElement;
+
+    // move
+    if (target.tagName === "MAIN") {
+      // x and y are the bottom middle of the dragged item
+      setNotes(draft => {
+        draft[noteIndex].top = e.pageY - draft[noteIndex].height;
+        draft[noteIndex].left = e.pageX - draft[noteIndex].width / 2;
+      });
+    }
+
+    // delete
+    if (target.closest(".bin")) {
+      setNotes(notes.filter(it => it.count.toString() !== draggedEl!.dataset.noteid));
+    }
+  };
+
   return (
     <main
       ref={mainEl}
       onMouseDown={mouseDownHandler}
       onMouseMove={mouseMoveHandler}
       onMouseUp={mouseUpHandler}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
       data-testid="board"
     >
-      {notes.map((note: NoteSetup) => (
-        <Note
-          key={note.count}
-          count={note.count}
-          top={note.top}
-          left={note.left}
-          height={note.height}
-          width={note.width}
-        />
-      ))}
+      <Notes notes={notes} setDraggedEl={setDraggedEl} />
+      <Bin handleDragOver={handleDragOver} handleDrop={handleDrop} />
     </main>
   );
 }

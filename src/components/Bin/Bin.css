@@ -1,0 +1,16 @@
+.bin {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: 99999;
+  border-top: 2px outset #333;
+  border-left: 2px outset #333;
+  border-top-left-radius: 16px;
+  padding: 2rem;
+  background-color: #fafafa;
+}
+
+.bin img {
+  height: 3rem;
+  width: 3rem;
+}

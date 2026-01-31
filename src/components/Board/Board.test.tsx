@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import Board from "./Board";
 
 describe("Board", () => {
@@ -83,5 +83,128 @@ describe("Board", () => {
 
     expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
     expect(screen.queryByTestId("note-1")).not.toBeInTheDocument();
+  });
+
+  test("it does nothing when the mouse is released and there is no outine", () => {
+    render(<Board />);
+
+    const board = screen.getByRole("main");
+    fireEvent.mouseUp(board);
+
+    expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("note-1")).not.toBeInTheDocument();
+  });
+
+  test("notes can be moved", async () => {
+    render(<Board />);
+
+    const board = screen.getByRole("main");
+    fireEvent.mouseDown(board, { clientX: 50, clientY: 50, pageX: 50, pageY: 50 });
+    fireEvent.mouseMove(board, { clientX: 250, clientY: 250, pageX: 250, pageY: 250 });
+    fireEvent.mouseUp(board);
+
+    expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
+
+    const noteEl = screen.getByTestId("note-1");
+    expect(noteEl).toBeInTheDocument();
+
+    const mockDataTransfer = {
+      effectAllowed: "",
+      dropEffect: "",
+      setDragImage: jest.fn(),
+      setData: jest.fn(),
+    };
+
+    // Mock the dataset since JSDOM doesn't populate it properly
+    Object.defineProperty(noteEl, "dataset", {
+      value: { noteid: "1" },
+      writable: true,
+    });
+
+    fireEvent.dragStart(noteEl, {
+      dataTransfer: mockDataTransfer,
+    });
+
+    expect(mockDataTransfer.effectAllowed).toBe("copy");
+
+    fireEvent.dragOver(board, {
+      dataTransfer: mockDataTransfer,
+      pageX: 300,
+      pageY: 300,
+    });
+
+    // Using fireEvent.drop(board, {...} doesn't populate pageX/pageY
+    const dropEventInit = {
+      dataTransfer: mockDataTransfer,
+      bubbles: true,
+      cancelable: true,
+    };
+
+    const dropEvent = createEvent.drop(board, dropEventInit);
+    Object.defineProperty(dropEvent, "pageX", { value: 300, writable: false });
+    Object.defineProperty(dropEvent, "pageY", { value: 300, writable: false });
+
+    fireEvent(board, dropEvent);
+
+    expect(noteEl.style.top).toBe("100px");
+    expect(noteEl.style.left).toBe("200px");
+  });
+
+  test("notes can be deleted", async () => {
+    render(<Board />);
+
+    const board = screen.getByRole("main");
+    fireEvent.mouseDown(board, { clientX: 50, clientY: 50, pageX: 50, pageY: 50 });
+    fireEvent.mouseMove(board, { clientX: 250, clientY: 250, pageX: 250, pageY: 250 });
+    fireEvent.mouseUp(board);
+
+    expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
+
+    const noteEl = screen.getByTestId("note-1");
+    expect(noteEl).toBeInTheDocument();
+
+    // Get the bin element - it should have class "bin" or be inside an element with that class
+    const binElement = document.querySelector(".bin");
+    expect(binElement).toBeInTheDocument();
+
+    const mockDataTransfer = {
+      effectAllowed: "",
+      dropEffect: "",
+      setDragImage: jest.fn(),
+      setData: jest.fn(),
+    };
+
+    // Mock the dataset since JSDOM doesn't populate it properly
+    Object.defineProperty(noteEl, "dataset", {
+      value: { noteid: "1" },
+      writable: true,
+    });
+
+    fireEvent.dragStart(noteEl, {
+      dataTransfer: mockDataTransfer,
+    });
+
+    expect(mockDataTransfer.effectAllowed).toBe("copy");
+
+    fireEvent.dragOver(board, {
+      dataTransfer: mockDataTransfer,
+      pageX: 1024,
+      pageY: 768,
+    });
+
+    // Using fireEvent.drop(board, {...} doesn't populate pageX/pageY
+    const dropEventInit = {
+      dataTransfer: mockDataTransfer,
+      bubbles: true,
+      cancelable: true,
+    };
+
+    const dropEvent = createEvent.drop(binElement!, dropEventInit);
+    Object.defineProperty(dropEvent, "pageX", { value: 1024, writable: false });
+    Object.defineProperty(dropEvent, "pageY", { value: 768, writable: false });
+
+    fireEvent(binElement!, dropEvent);
+
+    expect(noteEl).not.toBeInTheDocument();
   });
 });

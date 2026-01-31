@@ -23,7 +23,7 @@ export default {
   ],
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
-    "\\.(css)$": "identity-obj-proxy",
+    "\\.(css|png)$": "identity-obj-proxy",
   },
   testPathIgnorePatterns: ["/node_modules/", "/tests/"],
 };
